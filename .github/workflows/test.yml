@@ -10,7 +10,9 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 xvfb libgl1-mesa-dri imagemagick openbox >/dev/null
-          mkdir b && curl --retry 5 --retry-all-errors -sfLo b.tar.xz "https://download.blender.org/release/Blender${V%.*}/blender-$V-linux-x64.tar.xz" && tar xJf b.tar.xz -C b --strip-components=1
+          F=Blender${V%.*}/blender-$V-linux-x64.tar.xz # blender.org sometimes refuses, so there is a mirror.
+          curl -sSfLo b.tar.xz https://download.blender.org/release/$F || curl -sSfLo b.tar.xz https://ftp.nluug.nl/pub/graphics/blender/release/$F
+          mkdir b; tar xJf b.tar.xz -C b --strip-components=1
           echo "$PWD/b" >> "$GITHUB_PATH"; mkdir out
       - run: sh build.sh && unzip -l dist/*.zip
       - name: Install it and run it with the network off
@@ -47,10 +49,10 @@ jobs:
         run: |
           mkdir out
           if [ "$RUNNER_OS" = macOS ]; then
-            curl --retry 5 --retry-all-errors -sfLo b.dmg https://download.blender.org/release/Blender5.3/blender-5.3.0-macos-arm64.dmg
+            curl --retry 5 --retry-all-errors -sSfLo b.dmg https://download.blender.org/release/Blender5.3/blender-5.3.0-macos-arm64.dmg
             hdiutil attach -quiet -mountpoint /tmp/b b.dmg; export BLENDER=/tmp/b/Blender.app/Contents/MacOS/Blender
           else
-            curl --retry 5 --retry-all-errors -sfLo b.zip https://download.blender.org/release/Blender5.3/blender-5.3.0-windows-x64.zip
+            curl --retry 5 --retry-all-errors -sSfLo b.zip https://download.blender.org/release/Blender5.3/blender-5.3.0-windows-x64.zip
             7z x -y b.zip >/dev/null; export BLENDER="$PWD/blender-5.3.0-windows-x64/blender.exe"
           fi
           sh build.sh
