@@ -1,0 +1,42 @@
+name: Test in the real Blender
+on: { push: { paths-ignore: ["*.md", "*.png"] }, workflow_dispatch: }
+jobs:
+  linux:
+    strategy: { matrix: { v: [4.2.0, 4.5.0, 5.3.0] }, fail-fast: false }
+    runs-on: ubuntu-24.04
+    env: { V: "${{ matrix.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 xvfb libgl1-mesa-dri >/dev/null
+          mkdir b && curl -sfL "https://download.blender.org/release/Blender${V%.*}/blender-$V-linux-x64.tar.xz" | tar xJ -C b --strip-components=1
+          echo "$PWD/b" >> "$GITHUB_PATH"; mkdir out
+      - run: sh build.sh && unzip -l dist/*.zip
+      - name: Install it and run it with the network off
+        run: |
+          blender --command extension install-file --repo user_default --enable dist/kanti_tiny-1.0.1.zip
+          sudo unshare -n sudo -u "$USER" HOME="$HOME" "$PWD/b/blender" --background --factory-startup --python-exit-code 1 --python test/in_blender.py -- "$PWD/out"
+      - name: Picture of the real window
+        run: timeout 120 xvfb-run -a -s "-screen 0 1600x1000x24" blender --factory-startup -p 0 0 1600 1000 --python test/picture.py -- "$PWD/out/blender-$V.png" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "blender-${{ matrix.v }}", path: "dist/*.zip\nout/*.png\nout/mix.wav" }
+  other:
+    strategy: { matrix: { os: [macos-15, windows-2025] }, fail-fast: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          mkdir out
+          if [ "$RUNNER_OS" = macOS ]; then
+            curl -sfLo b.dmg https://download.blender.org/release/Blender5.3/blender-5.3.0-macos-arm64.dmg
+            hdiutil attach -quiet -mountpoint /tmp/b b.dmg; export BLENDER=/tmp/b/Blender.app/Contents/MacOS/Blender
+          else
+            curl -sfLo b.zip https://download.blender.org/release/Blender5.3/blender-5.3.0-windows-x64.zip
+            7z x -y b.zip >/dev/null; export BLENDER="$PWD/blender-5.3.0-windows-x64/blender.exe"
+          fi
+          sh build.sh
+          "$BLENDER" --command extension install-file --repo user_default --enable dist/kanti_tiny-1.0.1.zip
+          "$BLENDER" --background --factory-startup --python-exit-code 1 --python test/in_blender.py -- "$PWD/out"

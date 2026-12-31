@@ -1,0 +1,28 @@
+schema_version = "1.0.0"
+
+id = "kanti_tiny"
+version = "1.0.1"
+name = "Kanti Tiny Voice"
+tagline = "Text strips to speech and lip-sync keys, offline"
+maintainer = "Kanti AI <desk@kantiai.com>"
+type = "add-on"
+website = "https://kantiai.com/?utm_source=blender&utm_medium=listing"
+tags = ["Sequencer", "Animation"]
+blender_version_min = "4.2.0"
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Kanti AI"]
+platforms = ["linux-x64", "macos-arm64", "macos-x64", "windows-x64"]
+
+# The voice: unmodified wheels of https://pypi.org/project/kanti-tts/ (Apache-2.0).
+wheels = [
+  "./wheels/kanti_tts-1.0.1-py3-none-macosx_10_15_x86_64.whl",
+  "./wheels/kanti_tts-1.0.1-py3-none-macosx_11_0_arm64.whl",
+  "./wheels/kanti_tts-1.0.1-py3-none-manylinux_2_17_x86_64.whl",
+  "./wheels/kanti_tts-1.0.1-py3-none-win_amd64.whl",
+]
+
+[permissions]
+files = "Save the voice as WAV files next to your project"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", ".*"]
