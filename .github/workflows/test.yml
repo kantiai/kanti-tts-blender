@@ -18,6 +18,7 @@ jobs:
           blender --command extension install-file --repo user_default --enable dist/kanti_tiny-1.0.1.zip
           sudo unshare -n sudo -u "$USER" HOME="$HOME" "$PWD/b/blender" --background --factory-startup --python-exit-code 1 --python test/in_blender.py -- "$PWD/out"
       - name: Our own extension repository, made and used by Blender
+        if: matrix.v != '4.2.0' # its command line does not install from a second repository
         run: |
           mkdir site; cp dist/*.zip site; blender --command extension server-generate --repo-dir=site --html; ls -l site; cat site/index.json
           python3 -m http.server 8000 -d site > /dev/null 2>&1 & sleep 1
