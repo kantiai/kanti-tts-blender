@@ -17,6 +17,17 @@ jobs:
         run: |
           blender --command extension install-file --repo user_default --enable dist/kanti_tiny-1.0.1.zip
           sudo unshare -n sudo -u "$USER" HOME="$HOME" "$PWD/b/blender" --background --factory-startup --python-exit-code 1 --python test/in_blender.py -- "$PWD/out"
+      - name: Our own extension repository, made and used by Blender
+        run: |
+          mkdir site; cp dist/*.zip site; blender --command extension server-generate --repo-dir=site --html; ls -l site; cat site/index.json
+          python3 -m http.server 8000 -d site > /dev/null 2>&1 & sleep 1
+          blender --online-mode --command extension repo-add --name Kanti --url http://127.0.0.1:8000/index.json kanti
+          blender --online-mode --command extension sync
+          blender --online-mode --command extension install kanti.kanti_tiny || blender --online-mode --command extension install --sync kanti_tiny
+          find ~/.config/blender -path "*kanti/kanti_tiny/blender_manifest.toml" | grep .
+      - uses: actions/upload-pages-artifact@v3
+        if: matrix.v == '5.3.0' && github.ref == 'refs/heads/main'
+        with: { path: site }
       - name: Picture of the real window
         run: |
           export DISPLAY=:91 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :91 -screen 0 1600x1000x24 +extension GLX & sleep 2; openbox & sleep 1
@@ -27,7 +38,7 @@ jobs:
         if: always()
         with: { name: "blender-${{ matrix.v }}", path: "dist/*.zip\nout/*.png\nout/*.txt\nout/mix.wav" }
   other:
-    strategy: { matrix: { os: [macos-15, windows-2025] }, fail-fast: false }
+    strategy: { matrix: { os: [macos-26, windows-2025] }, fail-fast: false }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +55,14 @@ jobs:
           sh build.sh
           "$BLENDER" --command extension install-file --repo user_default --enable dist/kanti_tiny-1.0.1.zip
           "$BLENDER" --background --factory-startup --python-exit-code 1 --python test/in_blender.py -- "$PWD/out"
+  pages: # https://kantiai.github.io/kanti-tts-blender/
+    if: github.ref == 'refs/heads/main'
+    needs: [linux, other]
+    runs-on: ubuntu-24.04
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/deploy-pages@v4
   release: # The files that the tests above have just used.
     if: github.ref_type == 'tag'
     needs: [linux, other]

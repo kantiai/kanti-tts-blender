@@ -10,7 +10,8 @@ Good for animatics, timing a script before the actor comes, narrated tutorials a
 
 ## Quick start
 
-1. Download `kanti_tiny-1.0.1.zip` from the [latest release](https://github.com/kantiai/kanti-tts-blender/releases/latest) and drag it into Blender.
+1. In Blender open **Edit > Preferences > Get Extensions > Repositories > + > Add Remote Repository** and paste `https://kantiai.github.io/kanti-tts-blender/index.json`. Then search for "Kanti" and press **Install**. Blender tells you when there is a new version.
+   Or drag [kanti_tiny-1.0.1.zip](https://github.com/kantiai/kanti-tts-blender/releases/latest/download/kanti_tiny-1.0.1.zip) into Blender.
 2. In the video sequencer, press N and open the **Kanti Tiny** tab.
 3. Add some text strips and press **Voice the Text Strips**.
 
