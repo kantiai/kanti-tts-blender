@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 xvfb libgl1-mesa-dri >/dev/null
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 xvfb libgl1-mesa-dri imagemagick openbox >/dev/null
           mkdir b && curl -sfL "https://download.blender.org/release/Blender${V%.*}/blender-$V-linux-x64.tar.xz" | tar xJ -C b --strip-components=1
           echo "$PWD/b" >> "$GITHUB_PATH"; mkdir out
       - run: sh build.sh && unzip -l dist/*.zip
@@ -18,10 +18,14 @@ jobs:
           blender --command extension install-file --repo user_default --enable dist/kanti_tiny-1.0.1.zip
           sudo unshare -n sudo -u "$USER" HOME="$HOME" "$PWD/b/blender" --background --factory-startup --python-exit-code 1 --python test/in_blender.py -- "$PWD/out"
       - name: Picture of the real window
-        run: timeout 120 xvfb-run -a -s "-screen 0 1600x1000x24" blender --factory-startup -p 0 0 1600 1000 --python test/picture.py -- "$PWD/out/blender-$V.png" || true
+        run: |
+          export DISPLAY=:91 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :91 -screen 0 1600x1000x24 +extension GLX & sleep 2; openbox & sleep 1
+          blender --factory-startup --gpu-backend opengl -p 0 0 1600 1000 --python test/picture.py -- "$PWD/out/ready" > out/picture.txt 2>&1 &
+          for i in $(seq 60); do [ -f out/ready ] && break; sleep 2; done
+          sleep 5; import -window root "out/blender-$V.png"; tail -20 out/picture.txt
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "blender-${{ matrix.v }}", path: "dist/*.zip\nout/*.png\nout/mix.wav" }
+        with: { name: "blender-${{ matrix.v }}", path: "dist/*.zip\nout/*.png\nout/*.txt\nout/mix.wav" }
   other:
     strategy: { matrix: { os: [macos-15, windows-2025] }, fail-fast: false }
     runs-on: ${{ matrix.os }}

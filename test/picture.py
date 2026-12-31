@@ -1,4 +1,4 @@
-"""Makes preview.png: the real Blender window with the panel open."""
+"""Opens the real Blender window with the panel, for preview.png."""
 import sys
 
 import bpy
@@ -48,8 +48,7 @@ def step():
         with bpy.context.temp_override(window=win, area=area, region=body):
             bpy.ops.sequencer.view_all()
     elif state["step"] == 4:
-        bpy.ops.screen.screenshot(filepath=sys.argv[-1])
-        bpy.ops.wm.quit_blender()
+        open(sys.argv[-1], "w").close()  # The job takes the picture of the screen now.
         return None
     state["step"] += 1
     return 2.0
