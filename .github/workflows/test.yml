@@ -38,8 +38,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "blender-${{ matrix.v }}", path: "dist/*.zip\nout/*.png\nout/*.txt\nout/mix.wav" }
-  other:
-    strategy: { matrix: { os: [macos-15-intel, windows-2025] }, fail-fast: false }
+  other: # Nothing waits for the Mac: GitHub has too few of them.
+    strategy: { matrix: { os: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"macos-26\"]' || '[\"windows-2025\"]') }}" }, fail-fast: false }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
         run: |
           mkdir out
           if [ "$RUNNER_OS" = macOS ]; then
-            curl --retry 5 --retry-all-errors -sfLo b.dmg https://download.blender.org/release/Blender4.5/blender-4.5.0-macos-x64.dmg
+            curl --retry 5 --retry-all-errors -sfLo b.dmg https://download.blender.org/release/Blender5.3/blender-5.3.0-macos-arm64.dmg
             hdiutil attach -quiet -mountpoint /tmp/b b.dmg; export BLENDER=/tmp/b/Blender.app/Contents/MacOS/Blender
           else
             curl --retry 5 --retry-all-errors -sfLo b.zip https://download.blender.org/release/Blender5.3/blender-5.3.0-windows-x64.zip
